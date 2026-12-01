@@ -37,6 +37,28 @@ class ShiftParserTest {
         assertEquals(expected.joinToString("\n"), actual.joinToString("\n"))
     }
 
+    /** 講師が増えて1日の列数が変わっても（15列→17列）、同じように読めること */
+    @Test
+    fun widerDayColumns() {
+        val grid = resource("shift_grid.tsv").trimEnd('\n').split('\n').map { line -> line.split('\t').map(::unescape) }
+        val w = grid.maxOf { it.size }
+        val wide = grid.map { row0 ->
+            val row = row0 + List(w - row0.size) { "" }
+            (0 until 7).flatMap { d -> row.subList(minOf(15 * d, w), minOf(15 * d + 15, w)) + listOf("", "") } +
+                (if (w > 105) row.subList(105, w) else emptyList())
+        }
+        val roster = resource("shift_roster.tsv").trim().split('\n').associate { line ->
+            val (grade, name) = line.split('\t')
+            name to grade
+        }
+        val today = LocalDate.of(2026, 11, 3)
+        val a = ShiftParser.extract(grid, "赤松", roster, today)
+        val b = ShiftParser.extract(wide, "赤松", roster, today)
+        assertEquals(a.lessons, b.lessons)
+        assertEquals(a.others, b.others)
+        assertEquals(ShiftParser.day(grid, roster, today), ShiftParser.day(wide, roster, today))
+    }
+
     @Test
     fun surnameAndSubject() {
         assertEquals("竹内", ShiftParser.surname("竹内　咲希"))

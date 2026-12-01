@@ -98,7 +98,9 @@ async function compare(settings, today = new Date()) {
   events = events.filter((e) => !dupIds.has(e.eventId));
 
   /* ---- 授業 ---- */
-  const dates = [...new Set([...lessons.map((l) => ymd(l.date)), ...events.filter((e) => !e.allDay).map((e) => ymd(new Date(e.start)))])];
+  // シフト表で講師の列が読めた日だけを照合する（読めなかった日の授業を「シフト表にない」として消さない）
+  const dates = [...new Set([...lessons.map((l) => ymd(l.date)), ...events.filter((e) => !e.allDay).map((e) => ymd(new Date(e.start)))])]
+    .filter((k) => !shift.days || shift.days.has(k));
   for (const key of dates) {
     const date = new Date(key + 'T00:00:00');
     const want = lessons.filter((l) => ymd(l.date) === key);

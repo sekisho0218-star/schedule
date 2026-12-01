@@ -224,7 +224,9 @@ class ShiftSync(context: Context) {
         events = events.filter { (it.eventId to it.begin) !in dupIds }
 
         /* ---- 授業 ---- */
-        val dates = (lessons.map { it.date } + events.filter { !it.allDay }.map { localDate(it) }).toSortedSet()
+        // シフト表で講師の列が読めた日だけを照合する（読めなかった日の授業を「シフト表にない」として消さない）
+        val dates = (lessons.map { it.date } + events.filter { !it.allDay }.map { localDate(it) })
+            .filter { it in shift.days }.toSortedSet()
         for (date in dates) {
             val want = lessons.filter { it.date == date }
             val have = events.filter { it.calendarId == calId && it.calendarId in writable && isLesson(it) && localDate(it) == date }.toMutableList()

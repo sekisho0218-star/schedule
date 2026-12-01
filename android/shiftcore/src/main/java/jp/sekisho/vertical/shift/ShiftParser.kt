@@ -16,7 +16,8 @@ import kotlin.math.abs
 object ShiftParser {
     data class Lesson(val date: LocalDate, val start: Int, val end: Int, val title: String)
     data class Other(val date: LocalDate, val start: Int, val end: Int, val title: String, val allDay: Boolean)
-    data class Result(val lessons: List<Lesson>, val others: List<Other>, val notes: List<String>)
+    /** days = シフト表で講師の列が見つかった日（照合で予定を変更・削除してよい日） */
+    data class Result(val lessons: List<Lesson>, val others: List<Other>, val notes: List<String>, val days: Set<LocalDate> = emptySet())
 
     /* ---------------- 取得 ---------------- */
 
@@ -97,6 +98,19 @@ object ShiftParser {
 
     data class DayView(val date: LocalDate, val teachers: List<String>, val rows: List<RowView>)
 
+    /**
+     * 1週分の行（日付が並ぶ行）から、各日の列の範囲を求める。tc = その日の時刻欄の列、width = その日の列数。
+     * 講師が増減すると1日の列数が変わる（15列→17列など）ので、日付の位置から決める
+     */
+    private fun dayColumns(row: List<String>): List<Pair<Int, Int>> {
+        val dateRe = Regex("^\\d{1,2}/\\d{1,2}$")
+        val idx = row.indices.filter { it >= 1 && dateRe.matches(row[it].trim()) }
+        return idx.mapIndexed { i, c ->
+            val width = if (i + 1 < idx.size) idx[i + 1] - c else (if (i > 0) c - idx[i - 1] else row.size - c + 1)
+            (c - 1) to width
+        }.take(7)
+    }
+
     /** 指定した日の全講師のシフト。シフト表にその日がなければ null */
     fun day(grid0: List<List<String>>, roster: Map<String, String>, date: LocalDate): DayView? {
         val w = grid0.maxOfOrNull { it.size } ?: 0
@@ -104,12 +118,11 @@ object ShiftParser {
         val dateRe = Regex("^\\d{1,2}/\\d{1,2}$")
         for (top in 0 until g.size - 1) {
             if (!dateRe.matches(g[top].getOrElse(1) { "" })) continue
-            for (d in 0 until 7) {
-                val tc = 15 * d
-                if (tc + 15 > w) break
+            for ((tc, width) in dayColumns(g[top])) {
+                if (tc + width > w) break
                 if (resolveDate(g[top][tc + 1], date) != date) continue
                 // 講師（1人あたり横2列）
-                val cols = (tc + 1 until tc + 15).filter { g[top + 1][it].isNotBlank() }
+                val cols = (tc + 1 until tc + width).filter { g[top + 1][it].isNotBlank() }
                 val teachers = cols.map { g[top + 1][it].trim() }
                 val rows = mutableListOf<RowView>()
                 for (off in 2..23 step 3) {
@@ -326,14 +339,15 @@ object ShiftParser {
         val lessons = mutableListOf<Lesson>()
         val others = mutableListOf<Other>()
         val notes = mutableListOf<String>()
+        val days = mutableSetOf<LocalDate>()
         val dateRe = Regex("^\\d{1,2}/\\d{1,2}$")
         for (top in 0 until g.size - 1) {
             if (!dateRe.matches(g[top].getOrElse(1) { "" })) continue
-            for (d in 0 until 7) {
-                val tc = 15 * d
-                if (tc + 15 > w) break
+            for ((tc, width) in dayColumns(g[top])) {
+                if (tc + width > w) break
                 val date = resolveDate(g[top][tc + 1], today) ?: continue
-                val c = (tc + 1 until tc + 15).firstOrNull { g[top + 1][it].trim() == teacher } ?: continue
+                val c = (tc + 1 until tc + width).firstOrNull { g[top + 1][it].trim() == teacher } ?: continue
+                days += date
                 for (off in 2..23 step 3) {
                     val l = top + off
                     if (l + 2 >= g.size) break
@@ -383,6 +397,6 @@ object ShiftParser {
                 }
             }
         }
-        return Result(lessons, others, notes)
+        return Result(lessons, others, notes, days)
     }
 }

@@ -212,20 +212,34 @@ function lessonTime(labelStart, override, date, elem) {
  * lessons: 授業（自動で反映） / others: 授業以外（確認して反映） / notes: 読み取れなかった書き込み
  * 時刻は塾の時間割どおり（lessonTime を参照）。
  */
+/**
+ * 1週分の行（日付が並ぶ行）から、各日の列の範囲 [時刻欄の列, 列数] を求める。
+ * 講師が増減すると1日の列数が変わる（15列→17列など）ので、日付の位置から決める
+ */
+function dayColumns(row) {
+  const idx = [];
+  row.forEach((x, i) => { if (i >= 1 && /^\d{1,2}\/\d{1,2}$/.test((x || '').trim())) idx.push(i); });
+  return idx.slice(0, 7).map((c, i) => {
+    const width = i + 1 < idx.length ? idx[i + 1] - c : (i > 0 ? c - idx[i - 1] : row.length - c + 1);
+    return [c - 1, width];
+  });
+}
+
 function extractTeacher(grid, teacher, roster, today = new Date()) {
   const W = Math.max(...grid.map((r) => r.length));
   const g = grid.map((r) => [...r, ...Array(W - r.length).fill('')]);
   const lessons = []; const others = []; const notes = [];
+  const days = new Set(); // 講師の列が見つかった日（YYYY-MM-DD）。照合で予定を変更・削除してよい日
   for (let top = 0; top < g.length - 1; top++) {
     if (!/^\d{1,2}\/\d{1,2}$/.test(g[top][1]) || !g[top + 1].some((x) => x === teacher || /^\S+$/.test(x))) continue;
     if (!/^\d{1,2}\/\d{1,2}$/.test(g[top][1])) continue;
-    for (let d = 0; d < 7; d++) {
-      const tc = 15 * d;
+    for (const [tc, width] of dayColumns(g[top])) {
       const date = resolveDate(g[top][tc + 1] || '', today);
       if (!date) continue;
       let c = -1;
-      for (let k = tc + 1; k < tc + 15; k++) if ((g[top + 1][k] || '').trim() === teacher) { c = k; break; }
+      for (let k = tc + 1; k < tc + width; k++) if ((g[top + 1][k] || '').trim() === teacher) { c = k; break; }
       if (c < 0) continue;
+      days.add(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`);
       for (let off = 2; off <= 23; off += 3) {
         const L = top + off;
         if (L + 2 >= g.length) break;
@@ -275,7 +289,7 @@ function extractTeacher(grid, teacher, roster, today = new Date()) {
       }
     }
   }
-  return { lessons, others, notes };
+  return { lessons, others, notes, days };
 }
 
 /** シフト表を読み込んで講師のコマを返す */
