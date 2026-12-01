@@ -34,6 +34,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -116,19 +117,24 @@ private fun Content() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NavButton("‹", -1)
+            val title = "${shown.monthValue}/${shown.dayOfMonth}(${DOW[shown.dayOfWeek.value - 1]}) $label"
             Text(
-                "${shown.monthValue}/${shown.dayOfMonth}(${DOW[shown.dayOfWeek.value - 1]}) $label",
+                // 今日以外は「今日」ボタンを真ん中に置くので、日付は短く（「12/2(水) 明日」）
+                if (isToday) title else title.removeSuffix("のシフト").trimEnd(),
                 style = TextStyle(color = cp(dowColor), fontSize = 13.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight().padding(horizontal = 4.dp).clickable(openApp),
             )
             if (!isToday) {
-                Text(
-                    "今日",
-                    style = TextStyle(color = cp(0xFFA8693F), fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                    modifier = GlanceModifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                // 「今日」は ‹ › から離して真ん中に（押し間違い防止）
+                Box(
+                    GlanceModifier.width(52.dp).fillMaxHeight()
                         .clickable(actionRunCallback<ShowDayAction>(actionParametersOf(KeyDelta to 0))),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("今日", style = TextStyle(color = cp(0xFFA8693F), fontSize = 12.sp, fontWeight = FontWeight.Medium))
+                }
+                Spacer(GlanceModifier.defaultWeight().fillMaxHeight().clickable(openApp))
             }
             NavButton("›", 1)
             Text(
