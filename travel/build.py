@@ -20,7 +20,10 @@ days = [
          dict(dep="18:31", frm="心斎橋", fplat="2番線", line="Osaka Metro 御堂筋線", kind="metro", dest="新大阪行", arr="18:46", to="新大阪", tplat="2番線"),
          dict(dep="19:02", frm="新大阪", fplat="22番線", line="新幹線 のぞみ49号", kind="shinkansen", dest="博多行", arr="21:30", to="博多", tplat="15番線"),
        ]),
-  dict(date="1/1", dow="金", who=[R, H], title="博多 → 由布院", span="時刻未定", legs=[], tbd=True),
+  dict(date="1/1", dow="金", who=[R, H], title="博多 → 由布院", span="10:11 → 12:27",
+       legs=[
+         dict(dep="10:11", frm="博多", fplat="", line="特急 ゆふいんの森3号", kind="ltd2", dest="由布院行・3号車 5番A・B（指定席）", note="JR九州 予約番号 69457／QRチケット", arr="12:27", to="由布院", tplat=""),
+       ]),
   dict(date="1/2", dow="土", who=[R, H], title="由布院 → 博多 → 桜井", span="12:01 → 18:36",
        legs=[
          dict(dep="12:01", frm="由布院", fplat="", line="特急 ゆふいんの森2号", kind="ltd2", dest="博多行・1号車 1番C・D（指定席）", note="JR九州 予約番号 63172／QRチケット", arr="14:19", to="博多", tplat="6番線"),
