@@ -1,0 +1,41 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#eef1f5;font-family:"IPAGothic","WenQuanYi Zen Hei",sans-serif;color:#1d2433}
+main{width:720px;padding:28px 24px 20px}
+h1{font-size:30px;letter-spacing:.04em}
+h1 span{display:block;font-size:15px;color:#5b6475;font-weight:normal;margin-top:6px;letter-spacing:0}
+.legend{display:flex;gap:10px;align-items:center;margin:14px 0 18px}
+.merge{font-size:14px;color:#6b3fa0;font-weight:bold;margin-left:6px}
+.chip{display:inline-block;padding:4px 14px;border-radius:999px;font-size:15px;font-weight:bold;color:#fff}
+.chip.r{background:#2563c9}.chip.h{background:#d6457f}
+.card{background:#fff;border-radius:14px;margin-bottom:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card header{display:flex;align-items:center;gap:16px;padding:14px 18px;border-left:8px solid}
+.card.r header{border-color:#2563c9;background:#eaf1fc}
+.card.h header{border-color:#d6457f;background:#fcebf2}
+.card.both header{border-color:#7b4fc0;background:#f1ebfa}
+.date{font-size:30px;font-weight:bold;min-width:92px}
+.date small{font-size:15px;margin-left:2px;color:#5b6475}
+.hd{flex:1}
+.who{display:flex;gap:6px;align-items:center}
+.who .chip{font-size:13px;padding:2px 10px}
+.together{font-size:13px;color:#6b3fa0;font-weight:bold;margin-left:4px}
+.title{font-size:21px;font-weight:bold;margin-top:5px}
+.span{font-size:17px;font-weight:bold;color:#3b4456;white-space:nowrap}
+.body{padding:14px 18px 16px}
+.stop,.ride{display:grid;grid-template-columns:100px 28px 1fr;align-items:center}
+.stop .t{white-space:nowrap;font-size:24px;font-weight:bold;text-align:right;padding-right:8px}
+.stop .t small{font-size:12px;margin-left:1px;color:#5b6475}
+.stop .t.arr{color:#3b4456}
+.dot{width:18px;height:18px;border-radius:50%;border:4px solid var(--c);background:#fff;justify-self:center}
+.st{font-size:20px;font-weight:bold;padding-left:6px}
+.plat{display:inline-block;margin-left:10px;font-size:13px;background:#3b4456;color:#fff;padding:2px 7px;border-radius:4px;vertical-align:3px}
+.ride{align-items:stretch;min-height:56px}
+.bar{width:6px;background:var(--c);justify-self:center}
+.info{padding:6px 0 6px 6px}
+.line{font-size:17px;font-weight:bold;color:var(--c)}
+.dest{font-size:14px;color:#5b6475;margin-top:2px}
+.note{font-size:13px;color:#8a5a00;background:#fff6df;display:inline-block;padding:2px 8px;border-radius:4px;margin-top:5px}
+.leg.shinkansen{--c:#1a3fb5}.leg.ltd{--c:#e08a1e}.leg.local{--c:#e08a1e}.leg.metro{--c:#d23a2c}.leg.ltd2{--c:#2f8f4e}
+.gap{margin:6px 0 6px 128px;font-size:13px;color:#5b6475;border-top:1px dashed #c8cdd6;border-bottom:1px dashed #c8cdd6;padding:4px 8px;display:inline-block}
+.tbd{font-size:17px;color:#7a5a00;background:#fff6df;border-radius:8px;padding:14px;text-align:center;font-weight:bold}
+.tbd span{font-size:13px;font-weight:normal}
+.foot{font-size:12px;color:#6b7385;margin-top:4px}
