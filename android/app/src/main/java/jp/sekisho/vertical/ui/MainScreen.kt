@@ -138,7 +138,7 @@ fun MainScreen(vm: MainViewModel) {
                     )
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth().swipeToMove { vm.move(it) }) {
+            Box(Modifier.weight(1f).fillMaxWidth().let { if (vm.mode == ViewMode.MANGA) it else it.swipeToMove { m -> vm.move(m) } }) {
                 when (vm.mode) {
                     ViewMode.WEEK -> WeekScreen(
                         weekStart = Dates.weekStart(vm.anchor),
@@ -161,6 +161,11 @@ fun MainScreen(vm: MainViewModel) {
                         taskVersion = taskVersion,
                         tasksOf = vm::tasks,
                         onDayClick = vm::openWeekOf,
+                    )
+                    ViewMode.MANGA -> MangaScreen(
+                        items = vm.mangaItems,
+                        onAdd = { vm.editManga(null) },
+                        onEdit = vm::editManga,
                     )
                 }
             }
@@ -214,6 +219,17 @@ fun MainScreen(vm: MainViewModel) {
             onDismiss = { showSettings = false },
         )
     }
+    vm.mangaEdit?.let { st ->
+        // 作品ごとに入力欄を作り直す
+        androidx.compose.runtime.key(st) {
+            MangaEditDialog(
+                manga = st.manga,
+                onDismiss = vm::closeMangaEdit,
+                onSave = { t, p -> vm.saveManga(st.manga?.id, t, p) },
+                onDelete = { st.manga?.let { vm.deleteManga(it.id) } },
+            )
+        }
+    }
     vm.syncedList?.let { list ->
         BulkDeleteDialog(items = list, onDelete = vm::deleteSynced, onDismiss = vm::closeSyncedList)
     }
@@ -256,13 +272,19 @@ private fun TopBar(
     val we = ws.plusDays(6)
     val weekNo = ws.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear())
     // 小さな英字の行：「WEEK 46 — NOVEMBER 2026」／月間は「2026」
-    val caption = if (mode == ViewMode.WEEK) "WEEK $weekNo — ${months[ws.monthValue - 1]} ${ws.year}" else "${anchor.year}"
+    val caption = when (mode) {
+        ViewMode.WEEK -> "WEEK $weekNo — ${months[ws.monthValue - 1]} ${ws.year}"
+        ViewMode.MONTH -> "${anchor.year}"
+        ViewMode.MANGA -> "READING LIST"
+    }
     Column(Modifier.fillMaxWidth().background(c(Palette.BG)).statusBarsPadding().padding(horizontal = 18.dp)) {
         // 1行目：前・今日・次 ／ 同期・設定（控えめな文字）
         Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-            BarButton("‹", onPrev)
-            BarButton("TODAY", onToday, wide = true)
-            BarButton("›", onNext)
+            if (mode != ViewMode.MANGA) {
+                BarButton("‹", onPrev)
+                BarButton("TODAY", onToday, wide = true)
+                BarButton("›", onNext)
+            }
             Spacer(Modifier.weight(1f))
             BarButton("⟳", onSync)
             BarButton("⚙", onSettings)
@@ -281,6 +303,8 @@ private fun TopBar(
                         )
                         Text("${we.dayOfMonth}", style = serif, fontSize = 36.sp, lineHeight = 36.sp)
                     }
+                } else if (mode == ViewMode.MANGA) {
+                    Text("漫画リスト", style = serif, fontSize = 26.sp, lineHeight = 36.sp)
                 } else {
                     Text(months[anchor.monthValue - 1].lowercase().replaceFirstChar { it.uppercase() }, style = serif, fontSize = 34.sp, lineHeight = 38.sp)
                 }
@@ -289,7 +313,7 @@ private fun TopBar(
                 ViewMode.entries.forEach { m ->
                     val active = m == mode
                     Text(
-                        if (m == ViewMode.WEEK) "WEEK" else "MONTH",
+                        when (m) { ViewMode.WEEK -> "WEEK"; ViewMode.MONTH -> "MONTH"; ViewMode.MANGA -> "漫画" },
                         fontSize = 11.sp,
                         letterSpacing = 1.8.sp,
                         fontWeight = FontWeight.Medium,

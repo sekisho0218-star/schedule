@@ -6,4 +6,6 @@
     <string name="widget_description_tall">4×4 の大きさで置く週間バーチカル（Xiaomi のタブレット向け）</string>
     <string name="widget_name_large">週間バーチカル（大）</string>
     <string name="widget_description_large">画面いっぱいに近い大きさで置く週間バーチカル（タブレット向け）</string>
+    <string name="manga_widget_name">漫画リスト</string>
+    <string name="manga_widget_description">どの巻・号まで読んだかの一覧を表示します</string>
 </resources>

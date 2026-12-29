@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import jp.sekisho.vertical.ui.MainViewModel
 import jp.sekisho.vertical.ui.Palette
 import jp.sekisho.vertical.ui.c
+import jp.sekisho.vertical.widget.EXTRA_MANGA
+import jp.sekisho.vertical.widget.EXTRA_MANGA_ADD
+import jp.sekisho.vertical.widget.EXTRA_MANGA_ID
 import jp.sekisho.vertical.widget.WeekWidgetReceiver
 import jp.sekisho.vertical.widget.WidgetUpdater
 
@@ -66,5 +69,15 @@ class MainActivity : ComponentActivity() {
     /** シフト表の通知から開いたときは確認画面を出す */
     private fun handleIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(ShiftWorker.EXTRA_OPEN_SHIFT, false) == true) vm.openShiftDialog()
+        // 漫画リストのウィジェットから開いたとき
+        val i = intent ?: return
+        val mangaId = i.getStringExtra(EXTRA_MANGA_ID)
+        when {
+            i.getBooleanExtra(EXTRA_MANGA_ADD, false) -> vm.openManga(add = true)
+            mangaId != null -> vm.openManga(id = mangaId)
+            i.getBooleanExtra(EXTRA_MANGA, false) -> vm.openManga()
+        }
+        // 同じ操作を画面の回転などで繰り返さない
+        i.removeExtra(EXTRA_MANGA_ADD); i.removeExtra(EXTRA_MANGA_ID); i.removeExtra(EXTRA_MANGA)
     }
 }

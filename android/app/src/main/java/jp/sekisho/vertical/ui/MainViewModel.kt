@@ -16,11 +16,14 @@ import jp.sekisho.vertical.data.CalendarRepository
 import jp.sekisho.vertical.data.DataSignals
 import jp.sekisho.vertical.data.Dates
 import jp.sekisho.vertical.data.EventDraft
+import jp.sekisho.vertical.data.Manga
+import jp.sekisho.vertical.data.MangaRepository
 import jp.sekisho.vertical.data.Prefs
 import jp.sekisho.vertical.data.Task
 import jp.sekisho.vertical.data.TaskRepository
 import jp.sekisho.vertical.shift.ShiftSync
 import jp.sekisho.vertical.shift.ShiftWorker
+import jp.sekisho.vertical.widget.MangaWidget
 import jp.sekisho.vertical.widget.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,7 +31,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-enum class ViewMode { WEEK, MONTH }
+enum class ViewMode { WEEK, MONTH, MANGA }
+
+/** 漫画の編集画面（manga が null なら追加） */
+data class MangaEdit(val manga: Manga?)
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val calendarRepo = CalendarRepository(app)
@@ -36,7 +42,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
 
     var anchor by mutableStateOf(LocalDate.now()); private set
-    var mode by mutableStateOf(runCatching { ViewMode.valueOf(prefs.viewMode) }.getOrDefault(ViewMode.WEEK)); private set
+    var mode by mutableStateOf(runCatching { ViewMode.valueOf(prefs.viewMode) }.getOrDefault(ViewMode.WEEK).let { if (it == ViewMode.MANGA) ViewMode.WEEK else it }); private set
     var events by mutableStateOf<List<CalEvent>>(emptyList()); private set
     var calendars by mutableStateOf<List<CalendarInfo>>(emptyList()); private set
     var hasPermission by mutableStateOf(calendarRepo.hasReadPermission()); private set
@@ -56,6 +62,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var shiftDialog by mutableStateOf<ShiftSync.Pending?>(null); private set
     var shiftApplied by mutableStateOf<List<String>>(emptyList()); private set
     var tasksConnecting by mutableStateOf(false); private set
+
+    /* ---- 漫画リスト（端末内に保存） ---- */
+    private val mangaRepo = MangaRepository(app)
+    var mangaItems by mutableStateOf(mangaRepo.list()); private set
+    var mangaEdit by mutableStateOf<MangaEdit?>(null); private set
 
     private var loadJob: Job? = null
     private var observerRegistered = false
@@ -232,6 +243,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun move(dir: Int) {
+        if (mode == ViewMode.MANGA) return
         anchor = if (mode == ViewMode.WEEK) anchor.plusWeeks(dir.toLong())
         else anchor.withDayOfMonth(1).plusMonths(dir.toLong())
         reload()
@@ -244,7 +256,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun switchMode(m: ViewMode) {
         mode = m
-        prefs.viewMode = m.name
+        // 次に開いたときは手帳（週間・月間）から。漫画リストは覚えない
+        if (m != ViewMode.MANGA) prefs.viewMode = m.name
         reload()
     }
 
@@ -314,5 +327,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         if (observerRegistered) getApplication<Application>().contentResolver.unregisterContentObserver(observer)
+    }
+
+    /* ---- 漫画リスト ---- */
+    fun openManga(id: String? = null, add: Boolean = false) {
+        mangaItems = mangaRepo.list()
+        if (mode != ViewMode.MANGA) switchMode(ViewMode.MANGA)
+        mangaEdit = when {
+            add -> MangaEdit(null)
+            id != null -> mangaRepo.get(id)?.let { MangaEdit(it) }
+            else -> mangaEdit
+        }
+    }
+
+    fun editManga(m: Manga?) { mangaEdit = MangaEdit(m) }
+    fun closeMangaEdit() { mangaEdit = null }
+
+    fun saveManga(id: String?, title: String, progress: String) {
+        if (title.isBlank()) return
+        if (id == null) mangaRepo.add(title, progress) else mangaRepo.update(id, title, progress)
+        mangaChanged()
+    }
+
+    fun deleteManga(id: String) {
+        mangaRepo.delete(id)
+        mangaChanged()
+    }
+
+    private fun mangaChanged() {
+        mangaItems = mangaRepo.list()
+        val ctx = getApplication<Application>()
+        viewModelScope.launch { MangaWidget.refresh(ctx) }
     }
 }
